@@ -1,0 +1,155 @@
+{
+  "tool": "get_financial_statements",
+  "args": {
+    "corp_code": "00126380",
+    "bsns_year": "2025",
+    "sj_div": "IS"
+  },
+  "ok": true,
+  "seconds": 8.39,
+  "result": {
+    "corp_code": "00126380",
+    "bsns_year": "2025",
+    "reprt_code": "11011",
+    "fs_div": "CFS",
+    "currency": "KRW",
+    "accounts": [
+      {
+        "sj": "손익계산서",
+        "account": "영업이익",
+        "detail": null,
+        "current": 43601051000000,
+        "prior": 32725961000000,
+        "prior2": 6566976000000
+      },
+      {
+        "sj": "손익계산서",
+        "account": "기타수익",
+        "detail": null,
+        "current": 2267083000000,
+        "prior": 1960338000000,
+        "prior2": 1180448000000
+      },
+      {
+        "sj": "손익계산서",
+        "account": "기타비용",
+        "detail": null,
+        "current": 1575901000000,
+        "prior": 1625229000000,
+        "prior2": 1083327000000
+      },
+      {
+        "sj": "손익계산서",
+        "account": "판매비와관리비",
+        "detail": null,
+        "current": 87769374000000,
+        "prior": 81582674000000,
+        "prior2": 71979938000000
+      },
+      {
+        "sj": "손익계산서",
+        "account": "매출원가",
+        "detail": null,
+        "current": 202235513000000,
+        "prior": 186562268000000,
+        "prior2": 180388580000000
+      },
+      {
+        "sj": "손익계산서",
+        "account": "기본주당이익",
+        "detail": null,
+        "current": 6605,
+        "prior": 4950,
+        "prior2": 2131
+      },
+      {
+        "sj": "손익계산서",
+        "account": "희석주당이익",
+        "detail": null,
+        "current": 6603,
+        "prior": 4950,
+        "prior2": 2131
+      },
+      {
+        "sj": "손익계산서",
+        "account": "금융비용",
+        "detail": null,
+        "current": 11733764000000,
+        "prior": 12985684000000,
+        "prior2": 12645530000000
+      },
+      {
+        "sj": "손익계산서",
+        "account": "금융수익",
+        "detail": null,
+        "current": 16240302000000,
+        "prior": 16703304000000,
+        "prior2": 16100148000000
+      },
+      {
+        "sj": "손익계산서",
+        "account": "매출총이익",
+        "detail": null,
+        "current": 131370425000000,
+        "prior": 114308635000000,
+        "prior2": 78546914000000
+      },
+      {
+        "sj": "손익계산서",
+        "account": "법인세비용(수익)",
+        "detail": null,
+        "current": 4274666000000,
+        "prior": 3078383000000,
+        "prior2": -4480835000000
+      },
+      {
+        "sj": "손익계산서",
+        "account": "당기순이익",
+        "detail": null,
+        "current": 45206805000000,
+        "prior": 34451351000000,
+        "prior2": 15487100000000
+      },
+      {
+        "sj": "손익계산서",
+        "account": "비지배지분",
+        "detail": null,
+        "current": 945849000000,
+        "prior": 829988000000,
+        "prior2": 1013699000000
+      },
+      {
+        "sj": "손익계산서",
+        "account": "지배기업 소유주지분",
+        "detail": null,
+        "current": 44260956000000,
+        "prior": 33621363000000,
+        "prior2": 14473401000000
+      },
+      {
+        "sj": "손익계산서",
+        "account": "법인세비용차감전순이익",
+        "detail": null,
+        "current": 49481471000000,
+        "prior": 37529734000000,
+        "prior2": 11006265000000
+      },
+      {
+        "sj": "손익계산서",
+        "account": "매출액",
+        "detail": null,
+        "current": 333605938000000,
+        "prior": 300870903000000,
+        "prior2": 258935494000000
+      },
+      {
+        "sj": "손익계산서",
+        "account": "지분법이익",
+        "detail": null,
+        "current": 682700000000,
+        "prior": 751044000000,
+        "prior2": 887550000000
+      }
+    ]
+  }
+}

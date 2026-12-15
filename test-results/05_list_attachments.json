@@ -1,0 +1,105 @@
+{
+  "tool": "list_attachments",
+  "args": {
+    "rcept_no": "20260310002820"
+  },
+  "ok": true,
+  "seconds": 3.1,
+  "result": {
+    "rcept_no": "20260310002820",
+    "viewer_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260310002820",
+    "documents": [
+      "본문",
+      "감사보고서",
+      "감사의감사보고서",
+      "내부감시장치에대한감사의의견서",
+      "내부회계관리제도운영보고서",
+      "연결감사보고서",
+      "영업보고서",
+      "자기주식보고서",
+      "정관"
+    ],
+    "attachments": [
+      {
+        "index": 0,
+        "filename": "[삼성전자]사업보고서(2026.03.10).pdf",
+        "document": "본문",
+        "format": "pdf",
+        "download_url": "https://dart.fss.or.kr/pdf/download/pdf.do?rcp_no=20260310002820&dcm_no=11104488",
+        "download_page_url": "https://dart.fss.or.kr/pdf/download/main.do?rcp_no=20260310002820&dcm_no=11104488"
+      },
+      {
+        "index": 1,
+        "filename": "[삼성전자]사업보고서_IFRS(원문XBRL)(2026.03.10).zip",
+        "document": "본문",
+        "format": "zip",
+        "download_url": "https://opendart.fss.or.kr/cmm/downloadIfrs.do?rcp_no=20260310002820&dcm_no=11104488&lang=ko",
+        "download_page_url": "https://dart.fss.or.kr/pdf/download/main.do?rcp_no=20260310002820&dcm_no=11104488"
+      },
+      {
+        "index": 2,
+        "filename": "[삼성전자]감사보고서(2026.03.10).pdf",
+        "document": "감사보고서",
+        "format": "pdf",
+        "download_url": "https://dart.fss.or.kr/pdf/download/pdf.do?rcp_no=20260310002820&dcm_no=11104486",
+        "download_page_url": "https://dart.fss.or.kr/pdf/download/main.do?rcp_no=20260310002820&dcm_no=11104486"
+      },
+      {
+        "index": 3,
+        "filename": "[삼성전자]감사의감사보고서(2026.03.10).pdf",
+        "document": "감사의감사보고서",
+        "format": "pdf",
+        "download_url": "https://dart.fss.or.kr/pdf/download/pdf.do?rcp_no=20260310002820&dcm_no=11104491",
+        "download_page_url": "https://dart.fss.or.kr/pdf/download/main.do?rcp_no=20260310002820&dcm_no=11104491"
+      },
+      {
+        "index": 4,
+        "filename": "[삼성전자]내부감시장치에대한감사의의견서(2026.03.10).pdf",
+        "document": "내부감시장치에대한감사의의견서",
+        "format": "pdf",
+        "download_url": "https://dart.fss.or.kr/pdf/download/pdf.do?rcp_no=20260310002820&dcm_no=11104493",
+        "download_page_url": "https://dart.fss.or.kr/pdf/download/main.do?rcp_no=20260310002820&dcm_no=11104493"
+      },
+      {
+        "index": 5,
+        "filename": "[삼성전자]내부회계관리제도운영보고서(2026.03.10).pdf",
+        "document": "내부회계관리제도운영보고서",
+        "format": "pdf",
+        "download_url": "https://dart.fss.or.kr/pdf/download/pdf.do?rcp_no=20260310002820&dcm_no=11104554",
+        "download_page_url": "https://dart.fss.or.kr/pdf/download/main.do?rcp_no=20260310002820&dcm_no=11104554"
+      },
+      {
+        "index": 6,
+        "filename": "[삼성전자]연결감사보고서(2026.03.10).pdf",
+        "document": "연결감사보고서",
+        "format": "pdf",
+        "download_url": "https://dart.fss.or.kr/pdf/download/pdf.do?rcp_no=20260310002820&dcm_no=11104487",
+        "download_page_url": "https://dart.fss.or.kr/pdf/download/main.do?rcp_no=20260310002820&dcm_no=11104487"
+      },
+      {
+        "index": 7,
+        "filename": "[삼성전자]영업보고서(2026.03.10).pdf",
+        "document": "영업보고서",
+        "format": "pdf",
+        "download_url": "https://dart.fss.or.kr/pdf/download/pdf.do?rcp_no=20260310002820&dcm_no=11104492",
+        "download_page_url": "https://dart.fss.or.kr/pdf/download/main.do?rcp_no=20260310002820&dcm_no=11104492"
+      },
+      {
+        "index": 8,
+        "filename": "[삼성전자]자기주식보고서(2026.03.10).pdf",
+        "document": "자기주식보고서",
+        "format": "pdf",
+        "download_url": "https://dart.fss.or.kr/pdf/download/pdf.do?rcp_no=20260310002820&dcm_no=11104555",
+        "download_page_url": "https://dart.fss.or.kr/pdf/download/main.do?rcp_no=20260310002820&dcm_no=11104555"
+      },
+      {
+        "index": 9,
+        "filename": "[삼성전자]정관(2026.03.10).pdf",
+        "document": "정관",
+        "format": "pdf",
+        "download_url": "https://dart.fss.or.kr/pdf/download/pdf.do?rcp_no=20260310002820&dcm_no=11104490",
+        "download_page_url": "https://dart.fss.or.kr/pdf/download/main.do?rcp_no=20260310002820&dcm_no=11104490"
+      }
+    ]
+  }
+}

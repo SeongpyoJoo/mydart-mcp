@@ -1,0 +1,46 @@
+{
+  "tool": "search_company",
+  "args": {
+    "query": [
+      "삼성전자",
+      "셀트리온",
+      "005930"
+    ]
+  },
+  "ok": true,
+  "seconds": 0.16,
+  "result": {
+    "queries": 3,
+    "count": 4,
+    "companies": [
+      {
+        "query": "삼성전자",
+        "corp_code": "00126380",
+        "corp_name": "삼성전자",
+        "stock_code": "005930",
+        "modify_date": "20251201"
+      },
+      {
+        "query": "셀트리온",
+        "corp_code": "00413046",
+        "corp_name": "셀트리온",
+        "stock_code": "068270",
+        "modify_date": "20260325"
+      },
+      {
+        "query": "셀트리온",
+        "corp_code": "00554024",
+        "corp_name": "셀트리온헬스케어",
+        "stock_code": "091990",
+        "modify_date": "20240112"
+      },
+      {
+        "query": "셀트리온",
+        "corp_code": "00541349",
+        "corp_name": "셀트리온제약",
+        "stock_code": "068760",
+        "modify_date": "20240701"
+      }
+    ]
+  }
+}

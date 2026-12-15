@@ -1,0 +1,196 @@
+{
+  "tool": "get_financial_indicators",
+  "args": {
+    "corp_codes": [
+      "00126380"
+    ],
+    "bsns_year": "2025",
+    "idx_cl_code": "수익성지표"
+  },
+  "ok": true,
+  "seconds": 1.03,
+  "result": {
+    "idx_cl_code": "M210000",
+    "idx_cl_name": "수익성지표",
+    "bsns_year": "2025",
+    "count": 15,
+    "rows": [
+      {
+        "reprt_code": "11011",
+        "bsns_year": "2025",
+        "corp_code": "00126380",
+        "stock_code": "005930",
+        "stlm_dt": "2025-12-31",
+        "idx_cl_code": "M210000",
+        "idx_cl_nm": "수익성지표",
+        "idx_code": "M211100",
+        "idx_nm": "세전계속사업이익률"
+      },
+      {
+        "reprt_code": "11011",
+        "bsns_year": "2025",
+        "corp_code": "00126380",
+        "stock_code": "005930",
+        "stlm_dt": "2025-12-31",
+        "idx_cl_code": "M210000",
+        "idx_cl_nm": "수익성지표",
+        "idx_code": "M211200",
+        "idx_nm": "순이익률",
+        "idx_val": "13.551"
+      },
+      {
+        "reprt_code": "11011",
+        "bsns_year": "2025",
+        "corp_code": "00126380",
+        "stock_code": "005930",
+        "stlm_dt": "2025-12-31",
+        "idx_cl_code": "M210000",
+        "idx_cl_nm": "수익성지표",
+        "idx_code": "M211250",
+        "idx_nm": "총포괄이익률",
+        "idx_val": "15.375"
+      },
+      {
+        "reprt_code": "11011",
+        "bsns_year": "2025",
+        "corp_code": "00126380",
+        "stock_code": "005930",
+        "stlm_dt": "2025-12-31",
+        "idx_cl_code": "M210000",
+        "idx_cl_nm": "수익성지표",
+        "idx_code": "M211300",
+        "idx_nm": "매출총이익률",
+        "idx_val": "39.379"
+      },
+      {
+        "reprt_code": "11011",
+        "bsns_year": "2025",
+        "corp_code": "00126380",
+        "stock_code": "005930",
+        "stlm_dt": "2025-12-31",
+        "idx_cl_code": "M210000",
+        "idx_cl_nm": "수익성지표",
+        "idx_code": "M211400",
+        "idx_nm": "매출원가율",
+        "idx_val": "60.621"
+      },
+      {
+        "reprt_code": "11011",
+        "bsns_year": "2025",
+        "corp_code": "00126380",
+        "stock_code": "005930",
+        "stlm_dt": "2025-12-31",
+        "idx_cl_code": "M210000",
+        "idx_cl_nm": "수익성지표",
+        "idx_code": "M211550",
+        "idx_nm": "ROE",
+        "idx_val": "10.783"
+      },
+      {
+        "reprt_code": "11011",
+        "bsns_year": "2025",
+        "corp_code": "00126380",
+        "stock_code": "005930",
+        "stlm_dt": "2025-12-31",
+        "idx_cl_code": "M210000",
+        "idx_cl_nm": "수익성지표",
+        "idx_code": "M211800",
+        "idx_nm": "판관비율",
+        "idx_val": "26.309"
+      },
+      {
+        "reprt_code": "11011",
+        "bsns_year": "2025",
+        "corp_code": "00126380",
+        "stock_code": "005930",
+        "stlm_dt": "2025-12-31",
+        "idx_cl_code": "M210000",
+        "idx_cl_nm": "수익성지표",
+        "idx_code": "M212000",
+        "idx_nm": "총자산영업이익률",
+        "idx_val": "8.063"
+      },
+      {
+        "reprt_code": "11011",
+        "bsns_year": "2025",
+        "corp_code": "00126380",
+        "stock_code": "005930",
+        "stlm_dt": "2025-12-31",
+        "idx_cl_code": "M210000",
+        "idx_cl_nm": "수익성지표",
+        "idx_code": "M212100",
+        "idx_nm": "총자산세전계속사업이익률"
+      },
+      {
+        "reprt_code": "11011",
+        "bsns_year": "2025",
+        "corp_code": "00126380",
+        "stock_code": "005930",
+        "stlm_dt": "2025-12-31",
+        "idx_cl_code": "M210000",
+        "idx_cl_nm": "수익성지표",
+        "idx_code": "M212200",
+        "idx_nm": "자기자본영업이익률",
+        "idx_val": "10.4"
+      },
+      {
+        "reprt_code": "11011",
+        "bsns_year": "2025",
+        "corp_code": "00126380",
+        "stock_code": "005930",
+        "stlm_dt": "2025-12-31",
+        "idx_cl_code": "M210000",
+        "idx_cl_nm": "수익성지표",
+        "idx_code": "M212300",
+        "idx_nm": "자기자본세전계속사업이익률"
+      },
+      {
+        "reprt_code": "11011",
+        "bsns_year": "2025",
+        "corp_code": "00126380",
+        "stock_code": "005930",
+        "stlm_dt": "2025-12-31",
+        "idx_cl_code": "M210000",
+        "idx_cl_nm": "수익성지표",
+        "idx_code": "M212400",
+        "idx_nm": "자본금영업이익률",
+        "idx_val": "4857.98"
+      },
+      {
+        "reprt_code": "11011",
+        "bsns_year": "2025",
+        "corp_code": "00126380",
+        "stock_code": "005930",
+        "stlm_dt": "2025-12-31",
+        "idx_cl_code": "M210000",
+        "idx_cl_nm": "수익성지표",
+        "idx_code": "M212500",
+        "idx_nm": "자본금세전계속사업이익률"
+      },
+      {
+        "reprt_code": "11011",
+        "bsns_year": "2025",
+        "corp_code": "00126380",
+        "stock_code": "005930",
+        "stlm_dt": "2025-12-31",
+        "idx_cl_code": "M210000",
+        "idx_cl_nm": "수익성지표",
+        "idx_code": "M212600",
+        "idx_nm": "납입자본이익률",
+        "idx_val": "5036.891"
+      },
+      {
+        "reprt_code": "11011",
+        "bsns_year": "2025",
+        "corp_code": "00126380",
+        "stock_code": "005930",
+        "stlm_dt": "2025-12-31",
+        "idx_cl_code": "M210000",
+        "idx_cl_nm": "수익성지표",
+        "idx_code": "M212700",
+        "idx_nm": "영업수익경비율",
+        "idx_val": "26.309"
+      }
+    ]
+  }
+}

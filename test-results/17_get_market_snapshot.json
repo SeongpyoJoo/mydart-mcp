@@ -1,0 +1,14 @@
+{
+  "tool": "get_market_snapshot",
+  "args": {
+    "base_date": "20261211",
+    "market": "KOSPI",
+    "top": 5
+  },
+  "ok": false,
+  "seconds": 0.0,
+  "result": {
+    "error": "StockError",
+    "message": "시세 조회용 인증키가 없습니다. 서버 환경변수 DATA_GO_KR_KEY 에 공공데이터포털 '금융위원회_주식시세정보'의 일반 인증키(Decoding)를 넣으세요."
+  }
+}
