@@ -1,0 +1,17 @@
+{
+  "tool": "get_securities_registration",
+  "args": {
+    "corp_code": "00413046",
+    "item": "합병",
+    "bgn_de": "20230101",
+    "end_de": "20231231"
+  },
+  "ok": true,
+  "seconds": 1.09,
+  "result": {
+    "item": "합병",
+    "endpoint": "mgRs",
+    "count": 0,
+    "rows": []
+  }
+}

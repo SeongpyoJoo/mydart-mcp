@@ -1,0 +1,28 @@
+{
+  "tool": "search_disclosures",
+  "args": {
+    "corp_code": "00126380",
+    "bgn_de": "20260301",
+    "end_de": "20260331",
+    "pblntf_ty": "A"
+  },
+  "ok": true,
+  "seconds": 0.9,
+  "result": {
+    "total_count": 1,
+    "page_no": 1,
+    "total_page": 1,
+    "disclosures": [
+      {
+        "rcept_no": "20260310002820",
+        "corp_name": "삼성전자",
+        "corp_code": "00126380",
+        "stock_code": "005930",
+        "report_nm": "사업보고서 (2025.12)",
+        "rcept_dt": "20260310",
+        "flr_nm": "삼성전자",
+        "url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260310002820"
+      }
+    ]
+  }
+}

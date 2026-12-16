@@ -1,0 +1,32 @@
+{
+  "tool": "list_dart_apis",
+  "args": {
+    "query": "배당"
+  },
+  "ok": true,
+  "seconds": 0.0,
+  "result": {
+    "categories": {
+      "disclosure": "공시정보 (DS001)",
+      "periodic_report": "사업보고서 주요정보 (DS002)",
+      "finance": "상장기업 재무정보 (DS003)",
+      "shareholding": "지분공시 종합정보 (DS004)",
+      "major_event": "주요사항보고서 주요정보 (DS005)",
+      "securities_registration": "증권신고서 주요정보 (DS006)"
+    },
+    "count": 1,
+    "apis": [
+      {
+        "endpoint": "alotMatter",
+        "name": "배당에 관한 사항",
+        "category": "periodic_report",
+        "params": [
+          "corp_code",
+          "bsns_year",
+          "reprt_code"
+        ],
+        "format": "json"
+      }
+    ]
+  }
+}
