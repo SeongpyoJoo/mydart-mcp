@@ -201,7 +201,7 @@ def test_table_unit_header_and_merged_cells(tagged):
         ["부 문", "품 목", "제57기"],
         ["DX 부문", "TV", "1,879,673"],
         ["DX 부문", "스마트폰", "1,264,744"],  # rowspan 을 아래 행에도 채운다
-        ["합계", "합계", "3,144,417"],  # colspan 도 같다
+        ["합계", "", "3,144,417"],  # 본문 행의 colspan 은 첫 칸에만
     ]
 
 
@@ -227,6 +227,72 @@ def test_two_column_text_table_becomes_labeled_text(tagged):
         "text": "보고기간종료일 현재 연결회사는 다수의 소송이 진행 중에 있습니다.",
         "label": "법적소송우발부채 - 의무의 성격에 대한 기술",
     }
+
+
+# 서식형 공시: 장·절이 없고 CSS가 들어 있으며, 머리 행에 가로 병합이 있다.
+FORM = """<html><head><title>티에스아이/단일판매ㆍ공급계약체결/(2026.12.15)</title><style>.xforms * { font-family: 돋움체;}</style></head><body>
+<P>티에스아이/단일판매ㆍ공급계약체결</P>
+<TABLE BORDER="0"><TR><TD>(기준일 :</TD><TD>2026년 06월 30일</TD><TD>)</TD><TD>(단위 : 원, 주)</TD></TR></TABLE>
+<TABLE BORDER="1">
+<TR><TH ROWSPAN="2">구분</TH><TH COLSPAN="2">조기상환 청구기간</TH></TR>
+<TR><TH>FROM</TH><TH>TO</TH></TR>
+<TR><TD>1차</TD><TD>2028-11-08</TD><TD>2028-11-23</TD></TR>
+<TR><TD COLSPAN="2">1. 사채의 종류</TD><TD>무보증 사모 전환사채</TD></TR>
+</TABLE></body></html>"""
+
+
+def test_form_without_sections_becomes_one_section():
+    doc = _doc(FORM)
+    assert [(s.id, s.level) for s in doc.sections] == [("1", 1)]
+    # DOCUMENT-NAME이 없으면 HTML 제목을 문서 이름으로 쓴다
+    assert doc.names == ["티에스아이/단일판매ㆍ공급계약체결/(2026.12.15)"]
+    assert doc.sections[0].title == doc.names[0]
+    blocks = document.to_blocks(doc.sections[0].node)
+    # CSS는 내용이 아니다
+    assert all(".xforms" not in b.get("text", "") for b in blocks)
+    table = next(b for b in blocks if b["type"] == "table")
+    # 한 구절이 칸으로 나뉜 표 제목은 붙인다
+    assert table["caption"] == "(기준일 : 2026년 06월 30일)"
+    assert table["unit"] == "원, 주"
+    assert table["header_rows"] == 2
+    assert table["rows"] == [
+        ["구분", "조기상환 청구기간", "조기상환 청구기간"],  # 머리 행의 가로 병합은 채운다
+        ["구분", "FROM", "TO"],
+        ["1차", "2028-11-08", "2028-11-23"],
+        ["1. 사채의 종류", "", "무보증 사모 전환사채"],
+    ]
+
+
+# 표를 감싼 배치용 표(테두리 없음) 안에 설명 문장과 진짜 표가 들어 있다.
+NESTED = """<DOCUMENT><DOCUMENT-NAME>분기보고서</DOCUMENT-NAME><BODY>
+<SECTION-1><TITLE>III. 재무에 관한 사항</TITLE>
+<SECTION-2><TITLE>3. 연결재무제표 주석</TITLE>
+<P>10. 재고자산</P>
+<TABLE BORDER="0"><TR><TD>
+<P>(1) 재고자산의 내역은 다음과 같습니다.</P>
+<TABLE BORDER="0"><TR><TD>(단위: 천원)</TD></TR></TABLE>
+<TABLE BORDER="1">
+<TR><TH>구분</TH><TH>당분기말</TH><TH>전기말</TH></TR>
+<TR><TD>상품</TD><TD>1,000</TD><TD>900</TD></TR>
+</TABLE>
+</TD></TR></TABLE>
+</SECTION-2></SECTION-1></BODY></DOCUMENT>"""
+
+
+def test_layout_table_keeps_inner_table():
+    doc = _doc(NESTED)
+    blocks = document.to_blocks(doc.find_section("연결재무제표 주석").node)
+    assert [b["type"] for b in blocks] == ["heading", "text", "table"]
+    assert blocks[1]["text"] == "10. 재고자산\n(1) 재고자산의 내역은 다음과 같습니다."
+    assert blocks[2]["unit"] == "천원"
+    assert blocks[2]["rows"] == [["구분", "당분기말", "전기말"], ["상품", "1,000", "900"]]
+
+
+def test_grid_ignores_rows_of_inner_tables():
+    doc = _doc(NESTED)
+    outer = doc.find_section("연결재무제표 주석").node.find_all("table")[0]
+    rows, _, _ = document._grid(outer)
+    assert len(rows) == 1  # 바깥 표 자신의 행만
 
 
 # --- 태그 없는 예전 보고서 ------------------------------------------------------

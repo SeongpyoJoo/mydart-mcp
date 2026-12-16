@@ -128,6 +128,8 @@ def load(rcept_no: str) -> "Document":
 # --- XML 트리 ---------------------------------------------------------------
 
 _VOID = {"br", "img", "col", "pgbrk", "hr"}
+# 거래소 공시 서식에는 CSS가 <style> 로 들어 있다. 내용이 아니라서 버린다.
+_SKIP = {"style", "script"}
 
 
 @dataclass(eq=False)  # 같은 객체인지로 비교한다. 값 비교는 트리 전체를 훑는다.
@@ -136,7 +138,8 @@ class Node:
     attrs: dict[str, str] = field(default_factory=dict)
     children: list["Node | str"] = field(default_factory=list)
 
-    def find_all(self, tag: str) -> list["Node"]:
+    def find_all(self, tag: str, stop_at: str | None = None) -> list["Node"]:
+        """tag인 자손을 모두 찾는다. stop_at 태그 안으로는 들어가지 않는다(중첩 표 제외용)."""
         found: list[Node] = []
         stack: list[Node | str] = list(reversed(self.children))
         while stack:
@@ -144,6 +147,8 @@ class Node:
             if isinstance(item, Node):
                 if item.tag == tag:
                     found.append(item)
+                if stop_at is not None and item.tag == stop_at:
+                    continue
                 stack.extend(reversed(item.children))
         return found
 
@@ -159,8 +164,12 @@ class _TreeBuilder(HTMLParser):
         super().__init__(convert_charrefs=True)
         self.root = Node("#root")
         self.stack = [self.root]
+        self.skipping = 0
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if tag in _SKIP:
+            self.skipping += 1
+            return
         node = Node(tag, {k.upper(): (v or "") for k, v in attrs})
         self.stack[-1].children.append(node)
         if tag not in _VOID:
@@ -170,6 +179,9 @@ class _TreeBuilder(HTMLParser):
         self.stack[-1].children.append(Node(tag, {k.upper(): (v or "") for k, v in attrs}))
 
     def handle_endtag(self, tag: str) -> None:
+        if tag in _SKIP:
+            self.skipping = max(0, self.skipping - 1)
+            return
         if any(n.tag == tag for n in self.stack[1:]):
             while self.stack[-1].tag != tag:
                 self.stack.pop()
@@ -179,7 +191,7 @@ class _TreeBuilder(HTMLParser):
         # 원문 소스의 줄바꿈은 서식일 뿐이다(진짜 줄바꿈은 &cr;). 태그 사이에 줄바꿈만 있으면
         # 버리고 — 버리지 않으면 글자마다 SPAN 으로 감싼 제목이 "우 발 부 채"로 갈린다 —
         # 글자와 섞여 있으면 공백으로 바꾼다.
-        if not data or (not data.strip() and "\n" in data):
+        if self.skipping or not data or (not data.strip() and "\n" in data):
             return
         self.stack[-1].children.append(data.replace("\r", "").replace("\n", " "))
 
@@ -290,7 +302,7 @@ class Document:
         names, roots, sections = [], [], []
         for index, name in enumerate(ordered):
             root = parse(decode(files[name]))
-            doc_name = _inline(root.find_all("document-name")[0]) if root.find_all("document-name") else Path(name).stem
+            doc_name = _doc_name(root) or Path(name).stem
             names.append(doc_name)
             roots.append(root)
             prefix = "" if index == 0 else f"{index}:"
@@ -359,6 +371,18 @@ class Document:
         raise dart.DartError("이 공시에는 재무제표 주석 절이 없습니다. section을 지정하세요.")
 
 
+def _doc_name(root: Node) -> str:
+    """문서 이름: DOCUMENT-NAME, 없으면(거래소 서식 공시) HTML의 <title>."""
+    candidates = root.find_all("document-name")
+    for head in root.find_all("head"):
+        candidates += head.find_all("title")
+    for node in candidates:
+        name = _inline(node)
+        if name:
+            return name
+    return ""
+
+
 def _collect_sections(root: Node, prefix: str, doc_name: str) -> list[Section]:
     flat: list[Section] = []
 
@@ -388,6 +412,11 @@ def _collect_sections(root: Node, prefix: str, doc_name: str) -> list[Section]:
                 walk(child, path, parent, counter)
 
     walk(root, [], None, [0])
+    if not flat:
+        # 거래소 공시(단일판매ㆍ공급계약체결 등)는 장·절 태그 없이 서식 하나로 되어 있다.
+        # 문서 전체를 장 하나로 잡아야 목차와 장·절 읽기를 똑같이 쓸 수 있다.
+        body = root.find_all("body")
+        flat.append(Section(id=prefix + "1", level=1, title=doc_name, node=body[0] if body else root, doc_name=doc_name))
     return flat
 
 
@@ -586,8 +615,9 @@ def _grid(table: Node) -> tuple[list[list[str]], list[list[dict[str, str]]], int
     header_rows = 0
     pending: dict[tuple[int, int], tuple[str, dict[str, str]]] = {}
     in_header = True
-    thead = {id(tr) for h in table.find_all("thead") for tr in h.find_all("tr")}
-    for r, tr in enumerate(table.find_all("tr")):
+    # 안에 든 표(중첩 표)의 행은 이 표의 행이 아니다.
+    thead = {id(tr) for h in table.find_all("thead", stop_at="table") for tr in h.find_all("tr", stop_at="table")}
+    for r, tr in enumerate(table.find_all("tr", stop_at="table")):
         cells = [c for c in tr.children if isinstance(c, Node) and c.tag in _CELL_TAGS]
         row: list[str] = []
         row_attrs: list[dict[str, str]] = []
@@ -601,6 +631,8 @@ def _grid(table: Node) -> tuple[list[list[str]], list[list[dict[str, str]]], int
                 row_attrs.append(a)
                 col += 1
 
+        is_header = id(tr) in thead or (bool(cells) and all(c.tag == "th" for c in cells))
+        header_row = in_header and is_header
         fill_pending()
         for cell in cells:
             value = _inline(cell)
@@ -610,14 +642,17 @@ def _grid(table: Node) -> tuple[list[list[str]], list[list[dict[str, str]]], int
             except ValueError:
                 rowspan = colspan = 1
             for dc in range(colspan):
-                row.append(value)
-                row_attrs.append(cell.attrs)
+                # 세로 병합은 행마다 값이 있어야 해서 채운다. 가로 병합은 머리 행에서만
+                # 채운다(열 이름이 아래 칸에 붙어야 한다). 본문까지 채우면 서식형 표가
+                # "1. 사채의 종류 | 1. 사채의 종류 | …"처럼 같은 말로 덮인다.
+                fill = (value, cell.attrs) if dc == 0 or header_row else ("", {})
+                row.append(fill[0])
+                row_attrs.append(fill[1])
                 for dr in range(1, rowspan):
-                    pending[(r + dr, col + dc)] = (value, cell.attrs)
+                    pending[(r + dr, col + dc)] = fill
             col += colspan
             fill_pending()
-        is_header = id(tr) in thead or (bool(cells) and all(c.tag == "th" for c in cells))
-        if in_header and is_header:
+        if header_row:
             header_rows += 1
         else:
             in_header = False
@@ -666,6 +701,20 @@ def _as_text_rows(rows: list[list[str]], attrs: list[list[dict[str, str]]], head
     return out
 
 
+def _join_caption(parts: list[str]) -> str:
+    """표 위 문구 칸들을 잇는다. "(기준일 :" "2026년 06월 30일" ")"처럼 한 구절이 칸으로
+    나뉜 곳은 붙이고, 서로 다른 문구 사이에는 " / "를 둔다."""
+    out = ""
+    for part in parts:
+        if not out:
+            out = part
+        elif out.endswith((":", "：", "(")) or part.startswith(")"):
+            out = f"{out} {part}" if not part.startswith(")") else out + part
+        else:
+            out = f"{out} / {part}"
+    return out
+
+
 def _table_block(table: Node) -> tuple[str, Any]:
     """('skip'|'caption'|'text'|'table', 내용)"""
     rows, attrs, header_rows = _grid(table)
@@ -683,7 +732,7 @@ def _table_block(table: Node) -> tuple[str, Any]:
             else:
                 rest.append(v)
         if unit is not None or (sum(map(len, rest)) <= 60 and all(len(v) < LONG_TEXT for v in rest)):
-            return "caption", (" / ".join(rest), unit)
+            return "caption", (_join_caption(rest), unit)
         text_rows = _as_text_rows(rows, attrs, header_rows)
         if text_rows:
             return "text", text_rows
@@ -740,6 +789,11 @@ def to_blocks(node: Node, merge: bool = True) -> list[dict[str, Any]]:
             if text:
                 flush_caption()
                 blocks.append({"type": "text", "text": text})
+            return
+        if tag == "table" and item.find_all("table"):
+            # 표를 감싼 배치용 표: 그 안을 순서대로 읽어 안쪽 표가 표로 남게 한다.
+            for child in item.children:
+                walk(child)
             return
         if tag == "table":
             kind, content = _table_block(item)
