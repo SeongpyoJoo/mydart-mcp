@@ -87,12 +87,14 @@ def _store(folder: Path, files: dict[str, bytes]) -> None:
     _prune(folder.parent)
 
 
-def _prune(root: Path) -> None:
+def _prune(root: Path, limit: int | None = None) -> None:
+    """root 아래 접수번호 폴더들의 합계가 limit(기본 CACHE_LIMIT_BYTES)를 넘으면 가장 오래 안 쓴 폴더부터 지운다."""
+    limit = CACHE_LIMIT_BYTES if limit is None else limit
     docs = [d for d in root.iterdir() if d.is_dir() and _RCEPT_RE.match(d.name)]
     sizes = {d: sum(p.stat().st_size for p in d.iterdir()) for d in docs}
     total = sum(sizes.values())
     for d in sorted(docs, key=lambda d: d.stat().st_mtime):
-        if total <= CACHE_LIMIT_BYTES:
+        if total <= limit:
             break
         for p in d.iterdir():
             p.unlink()

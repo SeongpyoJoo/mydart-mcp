@@ -14,11 +14,18 @@ OpenDART 오픈API에는 첨부파일 엔드포인트가 없다. 첨부는 DART 
 
 from __future__ import annotations
 
+import hashlib
+import json
+import os
 import re
+import time
 from collections.abc import Iterator
 from contextlib import contextmanager
+from pathlib import Path
 
 import httpx
+
+from . import dart, document
 
 DART_ORIGIN = "https://dart.fss.or.kr"
 USER_AGENT = "mydart-mcp/0.1.0 (MCP server; single-disclosure fetch)"
@@ -212,3 +219,72 @@ def download(url: str, referer: str | None = None, client: httpx.Client | None =
             f"브라우저에서 직접 받으세요: {url}"
         )
     return content
+
+
+# --- 캐시 -------------------------------------------------------------------
+# 첨부 읽기는 부를 때마다 뷰어를 훑고(약 3초) 파일을 받아(2~7초) 글자를 뽑는다(사업보고서
+# PDF는 4~7초). 긴 파일은 offset을 바꿔 여러 번 부르므로, 목록과 뽑은 글자를 디스크에
+# 둬서 두 번째 호출부터는 네트워크 없이 읽는다. 파일 자체는 두지 않는다.
+# 정정·첨부추가는 새 접수번호로 나오므로 한 접수번호의 첨부는 바뀌지 않는다.
+
+ATTACHMENT_CACHE_LIMIT_BYTES = 200 * 1024 * 1024
+
+
+def _cache_folder(rcept_no: str) -> Path | None:
+    try:
+        rcept_no = document._check_rcept_no(rcept_no)
+    except dart.DartError:
+        return None  # 이상한 접수번호는 경로로 쓰지 않는다(캐시 없이 조회만 한다)
+    return dart.cache_dir() / "attachments" / rcept_no
+
+
+def _text_path(folder: Path, url: str) -> Path:
+    return folder / (hashlib.sha256(url.encode()).hexdigest()[:24] + ".txt")
+
+
+def _read(path: Path) -> str | None:
+    try:
+        text = path.read_text(encoding="utf-8")
+        os.utime(path.parent)  # 최근에 쓴 공시로 표시해 정리 대상에서 뒤로 민다
+        return text
+    except (OSError, UnicodeDecodeError):
+        return None
+
+
+def _write(path: Path, text: str) -> None:
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_name(f"{path.name}.tmp{time.time_ns()}")
+        tmp.write_text(text, encoding="utf-8")
+        os.replace(tmp, path)
+        document._prune(path.parent.parent, ATTACHMENT_CACHE_LIMIT_BYTES)
+    except OSError:
+        pass  # 캐시는 보조 수단이다. 못 써도 조회는 된다.
+
+
+def cached_listing(rcept_no: str) -> dict | None:
+    folder = _cache_folder(rcept_no)
+    raw = _read(folder / "listing.json") if folder else None
+    if raw is None:
+        return None
+    try:
+        return json.loads(raw)
+    except ValueError:
+        return None
+
+
+def store_listing(rcept_no: str, listed: dict) -> None:
+    folder = _cache_folder(rcept_no)
+    if folder and listed.get("attachments"):  # 빈 목록(일시 오류일 수 있음)은 두지 않는다
+        _write(folder / "listing.json", json.dumps(listed, ensure_ascii=False))
+
+
+def cached_text(rcept_no: str, url: str) -> str | None:
+    folder = _cache_folder(rcept_no)
+    return _read(_text_path(folder, url)) if folder else None
+
+
+def store_text(rcept_no: str, url: str, text: str) -> None:
+    folder = _cache_folder(rcept_no)
+    if folder:
+        _write(_text_path(folder, url), text)

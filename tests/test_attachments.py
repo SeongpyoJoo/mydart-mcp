@@ -326,6 +326,51 @@ def test_read_attachment_reuses_one_session_and_passes_the_referer(stub_dart):
     assert stub_dart[0]["client"] is not None  # 목록 조회와 같은 연결을 쓴다
 
 
+def test_read_attachment_caches_listing_and_text(stub_dart, monkeypatch):
+    listings = []
+    monkeypatch.setattr(
+        attachments, "list_attachments", lambda rcept_no, client=None: listings.append(rcept_no) or LISTED
+    )
+    first = server.read_attachment("20240315000123", index=0, max_chars=3)
+    # 이어 읽기와 같은 파일 다시 읽기는 목록 조회도 다운로드도 하지 않는다
+    rest = server.read_attachment("20240315000123", index=0, offset=first["next_offset"])
+    again = server.read_attachment("20240315000123", filename="감사보고서")
+    assert rest["text"] == "견\n적정"
+    assert again["text"] == "감사의견\n적정"
+    assert len(listings) == 1 and len(stub_dart) == 1
+    # 다른 첨부는 받되, 목록은 캐시에서 쓴다
+    assert server.read_attachment("20240315000123", index=1)["text"] == "Fair"
+    assert len(listings) == 1 and len(stub_dart) == 2
+
+
+def test_empty_listing_is_not_cached(monkeypatch):
+    calls = []
+
+    def listing(rcept_no, client=None):
+        calls.append(rcept_no)
+        return {"rcept_no": rcept_no, "attachments": [], "note": "첨부 없음"}
+
+    monkeypatch.setattr(attachments, "list_attachments", listing)
+    for _ in range(2):
+        with pytest.raises(attachments.AttachmentError):
+            server.read_attachment("20240315000123", index=0)
+    assert len(calls) == 2  # 일시 오류일 수 있어 다시 조회한다
+
+
+def test_attachment_cache_ignores_malformed_rcept_no(tmp_path):
+    attachments.store_text("../../etc", "https://dart.fss.or.kr/a", "x")
+    assert attachments.cached_text("../../etc", "https://dart.fss.or.kr/a") is None
+    assert not list((tmp_path / "cache").rglob("*.txt"))
+
+
+def test_attachment_cache_prunes_oldest(monkeypatch):
+    monkeypatch.setattr(attachments, "ATTACHMENT_CACHE_LIMIT_BYTES", 15)
+    attachments.store_text("20240101000001", "u", "0123456789")
+    attachments.store_text("20240101000002", "u", "0123456789")
+    assert attachments.cached_text("20240101000001", "u") is None  # 오래된 것부터 지운다
+    assert attachments.cached_text("20240101000002", "u") == "0123456789"
+
+
 def test_session_yields_one_reusable_client():
     """요청마다 httpx.get으로 새로 접속하면 DART가 세션 쿠키를 못 알아보고
     200과 함께 빈 본문을 준다. 하나의 Client를 물고 다녀야 한다."""
