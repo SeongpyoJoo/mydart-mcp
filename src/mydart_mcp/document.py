@@ -87,12 +87,14 @@ def _store(folder: Path, files: dict[str, bytes]) -> None:
     _prune(folder.parent)
 
 
-def _prune(root: Path) -> None:
+def _prune(root: Path, limit: int | None = None) -> None:
+    """root 아래 접수번호 폴더들의 합계가 limit(기본 CACHE_LIMIT_BYTES)를 넘으면 가장 오래 안 쓴 폴더부터 지운다."""
+    limit = CACHE_LIMIT_BYTES if limit is None else limit
     docs = [d for d in root.iterdir() if d.is_dir() and _RCEPT_RE.match(d.name)]
     sizes = {d: sum(p.stat().st_size for p in d.iterdir()) for d in docs}
     total = sum(sizes.values())
     for d in sorted(docs, key=lambda d: d.stat().st_mtime):
-        if total <= CACHE_LIMIT_BYTES:
+        if total <= limit:
             break
         for p in d.iterdir():
             p.unlink()
@@ -635,7 +637,8 @@ def _grid(table: Node) -> tuple[list[list[str]], list[list[dict[str, str]]], int
         header_row = in_header and is_header
         fill_pending()
         for cell in cells:
-            value = _inline(cell)
+            # 칸 안의 줄바꿈(<br>, &cr;, 문단)은 살린다. 원문에서 목록·항목을 줄로 나눈 칸이 많다.
+            value = text_of(cell)
             try:
                 rowspan = max(1, int(cell.attrs.get("ROWSPAN") or 1))
                 colspan = max(1, int(cell.attrs.get("COLSPAN") or 1))
@@ -725,7 +728,7 @@ def _table_block(table: Node) -> tuple[str, Any]:
     if not bordered:
         unit = None
         rest = []
-        for v in values:
+        for v in _dedupe([_inline(v) for v in values]):  # 표 위 문구는 한 줄로
             m = _UNIT_RE.match(v)
             if m:
                 unit = m.group(1).strip()

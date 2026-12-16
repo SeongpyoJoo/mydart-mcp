@@ -359,6 +359,7 @@ def read_attachment(
     """공시 첨부파일 하나를 내려받아 텍스트로 읽는다 (HWP, HWPX, PDF, 텍스트).
 
     긴 문서는 잘라서 반환한다. truncated가 True면 next_offset으로 다시 호출해 이어 읽는다.
+    첫 호출에서 뽑은 글자를 저장해 두므로 이어 읽기는 내려받기 없이 바로 끝난다.
 
     Args:
         rcept_no: 접수번호 14자리.
@@ -367,16 +368,23 @@ def read_attachment(
         max_chars: 이번 호출에서 반환할 최대 글자 수.
         offset: 읽기 시작할 위치.
     """
-    with attachments.session() as client:
-        listed = attachments.list_attachments(rcept_no, client=client)
-        target = _pick_attachment(listed, rcept_no, filename, index)
-        raw = attachments.download(
-            target["download_url"],
-            referer=target.get("download_page_url"),
-            client=client,
-        )
-
-    text = extract.extract(raw, target["format"])
+    # 목록과 뽑은 글자는 디스크에 둔다. 이어 읽기(offset)는 네트워크 없이 끝난다.
+    listed = attachments.cached_listing(rcept_no)
+    target = _pick_attachment(listed, rcept_no, filename, index) if listed else None
+    text = attachments.cached_text(rcept_no, target["download_url"]) if target else None
+    if text is None:
+        with attachments.session() as client:
+            if target is None:
+                listed = attachments.list_attachments(rcept_no, client=client)
+                attachments.store_listing(rcept_no, listed)
+                target = _pick_attachment(listed, rcept_no, filename, index)
+            raw = attachments.download(
+                target["download_url"],
+                referer=target.get("download_page_url"),
+                client=client,
+            )
+        text = extract.extract(raw, target["format"])
+        attachments.store_text(rcept_no, target["download_url"], text)
     chunk = text[offset : offset + max_chars]
     end = offset + len(chunk)
     return {

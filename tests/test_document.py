@@ -238,6 +238,7 @@ FORM = """<html><head><title>티에스아이/단일판매ㆍ공급계약체결/(
 <TR><TH>FROM</TH><TH>TO</TH></TR>
 <TR><TD>1차</TD><TD>2028-11-08</TD><TD>2028-11-23</TD></TR>
 <TR><TD COLSPAN="2">1. 사채의 종류</TD><TD>무보증 사모 전환사채</TD></TR>
+<TR><TD COLSPAN="2">2. 대금지급 조건</TD><TD><span>1. 계약금 10% <br xmlns:java="x"> <br>2. 잔금 90%</span></TD></TR>
 </TABLE></body></html>"""
 
 
@@ -260,6 +261,7 @@ def test_form_without_sections_becomes_one_section():
         ["구분", "FROM", "TO"],
         ["1차", "2028-11-08", "2028-11-23"],
         ["1. 사채의 종류", "", "무보증 사모 전환사채"],
+        ["2. 대금지급 조건", "", "1. 계약금 10%\n2. 잔금 90%"],  # 칸 안의 줄바꿈은 살린다
     ]
 
 
