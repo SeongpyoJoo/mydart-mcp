@@ -635,7 +635,8 @@ def _grid(table: Node) -> tuple[list[list[str]], list[list[dict[str, str]]], int
         header_row = in_header and is_header
         fill_pending()
         for cell in cells:
-            value = _inline(cell)
+            # 칸 안의 줄바꿈(<br>, &cr;, 문단)은 살린다. 원문에서 목록·항목을 줄로 나눈 칸이 많다.
+            value = text_of(cell)
             try:
                 rowspan = max(1, int(cell.attrs.get("ROWSPAN") or 1))
                 colspan = max(1, int(cell.attrs.get("COLSPAN") or 1))
@@ -725,7 +726,7 @@ def _table_block(table: Node) -> tuple[str, Any]:
     if not bordered:
         unit = None
         rest = []
-        for v in values:
+        for v in _dedupe([_inline(v) for v in values]):  # 표 위 문구는 한 줄로
             m = _UNIT_RE.match(v)
             if m:
                 unit = m.group(1).strip()
