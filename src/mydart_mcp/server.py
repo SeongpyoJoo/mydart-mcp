@@ -8,7 +8,7 @@ from typing import Any
 from mcp.server.mcpserver import MCPServer
 from mcp.types import ToolAnnotations
 
-from . import attachments, catalog, dart, extract, stock
+from . import attachments, catalog, dart, document, extract, stock
 
 mcp = MCPServer("mydart")
 
@@ -212,29 +212,119 @@ def search_disclosures(
 
 
 @mcp.tool(annotations=_READ_ONLY)
-def get_disclosure_document(rcept_no: str, max_chars: int = 20000, offset: int = 0) -> dict[str, Any]:
+def get_disclosure_document(
+    rcept_no: str, max_chars: int = 20000, offset: int = 0, section: str | None = None
+) -> dict[str, Any]:
     """공시 원문을 텍스트로 가져온다.
 
     원문은 수십만 자에 달할 수 있어 잘라서 반환한다. truncated가 True면
     next_offset을 넣어 다시 호출해 이어서 읽는다.
 
+    사업보고서처럼 긴 공시는 처음부터 읽지 말고 get_disclosure_toc로 목차를 본 뒤
+    section으로 필요한 장·절만 읽는다. 표를 칸째 보거나 주석 하나만 읽으려면
+    read_disclosure_section을 쓴다.
+
+    원문은 한 번 받으면 저장해 두므로, 같은 공시를 이어 읽을 때는 처음보다 훨씬 빠르다.
+
     Args:
         rcept_no: 접수번호 14자리. search_disclosures 결과의 rcept_no.
         max_chars: 이번 호출에서 반환할 최대 글자 수.
         offset: 읽기 시작할 위치.
+        section: 이 장·절만 읽는다. get_disclosure_toc의 id("3.4")나 제목("매출 및 수주상황").
     """
-    files = dart.get_zip("document.xml", rcept_no=rcept_no)
-    text = "\n\n".join(dart.document_to_text(content) for content in files.values())
+    doc = document.load(rcept_no)
+    if section:
+        sec = doc.find_section(section)
+        text = document.text_of(sec.node)
+    else:
+        sec = None
+        text = doc.full_text()
     chunk = text[offset : offset + max_chars]
     end = offset + len(chunk)
-    return {
-        "rcept_no": rcept_no,
-        "total_chars": len(text),
-        "offset": offset,
-        "truncated": end < len(text),
-        "next_offset": end if end < len(text) else None,
-        "text": chunk,
-    }
+    result: dict[str, Any] = {"rcept_no": rcept_no}
+    if sec is not None:
+        result["section"] = {"id": sec.id, "title": sec.title}
+    result.update(
+        {
+            "total_chars": len(text),
+            "offset": offset,
+            "truncated": end < len(text),
+            "next_offset": end if end < len(text) else None,
+            "text": chunk,
+        }
+    )
+    return result
+
+
+@mcp.tool(annotations=_READ_ONLY)
+def get_disclosure_toc(rcept_no: str) -> dict[str, Any]:
+    """공시 원문의 목차를 본다 — 장·절 제목과 분량, 재무제표 주석 목록.
+
+    사업보고서는 원문이 90만 자를 넘기도 한다. 먼저 목차를 보고 필요한 장·절이나 주석만
+    read_disclosure_section(표와 글을 나눠서)이나 get_disclosure_document(텍스트)로 읽는다.
+
+    - id: 장·절을 가리키는 번호("3.4"). 첨부 감사보고서 등은 "1:2.1"처럼 앞에 문서 번호가 붙는다.
+    - chars, tables: 그 장·절의 글자 수와 표 개수. 하위 절을 포함한다.
+    - notes: 재무제표 주석 절이면 주석 목록(번호·제목·분류 코드). 분류 코드(NT_C_D826380 등)는
+      회사가 달라도 같은 주석이면 같다. notes_estimated가 true면 태그가 없는 예전 보고서라
+      문단 번호로 위치를 추정한 것이다(대략 2022 사업연도 이전).
+
+    Args:
+        rcept_no: 접수번호 14자리.
+    """
+    doc = document.load(rcept_no)
+    return {"rcept_no": rcept_no, "documents": doc.names, "sections": doc.toc()}
+
+
+@mcp.tool(annotations=_READ_ONLY)
+def read_disclosure_section(
+    rcept_no: str,
+    section: str | None = None,
+    note: str | None = None,
+    max_chars: int = 20000,
+    block_offset: int = 0,
+) -> dict[str, Any]:
+    """공시 원문의 장·절이나 재무제표 주석 하나를 글과 표로 나눠 읽는다.
+
+    매출 및 수주상황·원재료 및 생산설비·주석처럼 OpenDART API에 없는 표를 칸째 볼 때 쓴다.
+    결과는 원문 순서대로 놓인 블록 목록이다.
+    - heading: 절·주석 제목. 주석이면 code(분류 코드)가 붙는다.
+    - text: 글. label이 있으면 "의무의 성격에 대한 기술"처럼 그 글의 이름표다.
+    - table: 표. caption(표 제목·당기/전기)과 unit(단위)이 표 위 문구에서 붙는다.
+      rows는 칸 격자이고 앞의 header_rows개 행이 머리 행이다. 병합된 칸은 차지하는 모든
+      칸에 같은 값을 채웠다. 숫자는 원문 문자열 그대로다(단위를 꼭 함께 본다).
+    블록이 많으면 next_block_offset을 block_offset에 넣어 이어 읽는다. 아주 큰 표는 part가
+    붙은 여러 블록으로 나뉘고, 조각마다 머리 행이 다시 붙는다.
+
+    정형 데이터가 있는 항목(배당·최대주주·임원·감사인 등)은 get_periodic_report_item이,
+    재무제표 본문은 get_financial_statements가 더 정확하다.
+
+    Args:
+        rcept_no: 접수번호 14자리.
+        section: 장·절. get_disclosure_toc의 id("3.4")나 제목("매출 및 수주상황").
+            note만 주면 연결재무제표 주석(없으면 재무제표 주석)에서 찾는다.
+            별도 주석은 section="재무제표 주석"으로 지정한다.
+        note: 주석 하나. 번호("8"), 제목 일부("재고자산"), 분류 코드("D826380") 중 하나.
+        max_chars: 이번 호출에서 돌려줄 대략의 최대 글자 수.
+        block_offset: 몇 번째 블록부터 돌려줄지 (처음은 0).
+    """
+    if not section and not note:
+        raise dart.DartError("section이나 note 중 하나는 넣어야 합니다. get_disclosure_toc로 목차를 먼저 보세요.")
+    doc = document.load(rcept_no)
+    sec = doc.find_section(section) if section else doc.default_notes_section()
+    result: dict[str, Any] = {"rcept_no": rcept_no, "section": {"id": sec.id, "title": sec.title}}
+    if note:
+        found = document.find_note(sec, note)
+        blocks = document.note_blocks(sec, found)
+        result["note"] = {
+            k: v
+            for k, v in (("no", found.no), ("title", found.title), ("code", found.code), ("estimated", found.estimated or None))
+            if v is not None
+        }
+    else:
+        blocks = document.to_blocks(sec.node)
+    result.update(document.page(blocks, max(2000, max_chars), max(0, block_offset)))
+    return result
 
 
 @mcp.tool(annotations=_READ_ONLY)
