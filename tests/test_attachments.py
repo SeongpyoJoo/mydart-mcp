@@ -488,3 +488,18 @@ def test_extract_documents_cleans_the_names():
     """
     documents = attachments.extract_documents(html, "20260310002820")
     assert documents == [("11104488", "본문"), ("11104487", "연결감사보고서")]
+
+
+def test_list_attachments_tool_gives_people_the_download_page(monkeypatch):
+    calls = []
+    monkeypatch.setattr(attachments, "list_attachments", lambda rcept_no, client=None: calls.append(1) or LISTED)
+    shown = server.list_attachments("20240315000123")
+    for a in shown["attachments"]:
+        # 바로 열면 빈 응답이 오는 파일 주소는 보여 주지 않는다
+        assert "download_url" not in a
+        assert "/pdf/download/main.do" in a["download_page_url"]
+    assert "download_page_url" in shown["how_to_download"]
+    assert "download_url" in LISTED["attachments"][0]  # 원본 목록은 그대로
+    # 목록은 캐시에 남아 다시 부르면 조회하지 않고, read_attachment도 그 목록을 쓴다
+    server.list_attachments("20240315000123")
+    assert len(calls) == 1
