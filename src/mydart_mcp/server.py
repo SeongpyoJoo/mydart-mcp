@@ -342,10 +342,32 @@ def list_attachments(rcept_no: str) -> dict[str, Any]:
     첨부는 OpenDART 오픈API가 아니라 DART 뷰어를 통해 가져온다. 사용자가 지목한
     공시 하나에만 쓰고, 공시 목록을 돌며 첨부를 긁어모으는 데 쓰지 않는다.
 
+    사용자가 파일(PDF 등)을 달라고 하면 그 파일의 download_page_url을 링크로 준다.
+    DART 다운로드 화면이 열리고, 거기서 파일 이름을 누르면 받아진다. DART는 이 화면을
+    거친 요청에만 파일을 내주므로 파일 자체의 주소는 링크로 쓸 수 없다(돌려주지 않는다).
+
     Args:
         rcept_no: 접수번호 14자리. search_disclosures 결과의 rcept_no.
     """
-    return attachments.list_attachments(rcept_no)
+    listed = attachments.cached_listing(rcept_no)
+    if listed is None:
+        listed = attachments.list_attachments(rcept_no)
+        attachments.store_listing(rcept_no, listed)
+    return _for_people(listed)
+
+
+def _for_people(listed: dict[str, Any]) -> dict[str, Any]:
+    """사람에게 보여 줄 목록. 바로 열면 빈 응답이 오는 파일 주소(download_url)는 뺀다.
+
+    파일 주소는 다운로드 화면을 거친 같은 연결에서만 받아진다. read_attachment는 캐시된
+    전체 목록에서 그 주소를 쓴다."""
+    out = {k: v for k, v in listed.items() if k != "attachments"}
+    out["attachments"] = [{k: v for k, v in a.items() if k != "download_url"} for a in listed.get("attachments", [])]
+    if out["attachments"]:
+        out["how_to_download"] = (
+            "파일을 받으려면 download_page_url을 연다. DART 다운로드 화면에서 파일 이름을 누르면 받아진다."
+        )
+    return out
 
 
 @mcp.tool(annotations=_READ_ONLY)
