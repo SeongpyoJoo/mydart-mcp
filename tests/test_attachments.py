@@ -503,3 +503,34 @@ def test_list_attachments_tool_gives_people_the_download_page(monkeypatch):
     # 목록은 캐시에 남아 다시 부르면 조회하지 않고, read_attachment도 그 목록을 쓴다
     server.list_attachments("20240315000123")
     assert len(calls) == 1
+
+
+def test_site_unreachable_explains_and_links_the_viewer(monkeypatch):
+    def handler(request):
+        raise httpx.ConnectTimeout("[Errno 110] Connection timed out", request=request)
+
+    with mock_client(handler) as client:
+        with pytest.raises(attachments.SiteUnreachable):
+            attachments.list_attachments("20250311001085", client=client)
+
+    def down(rcept_no, client=None):
+        raise attachments.SiteUnreachable("DART 공시 사이트에 접속하지 못했습니다 (ConnectTimeout)")
+
+    monkeypatch.setattr(attachments, "list_attachments", down)
+    for call in (
+        lambda: server.list_attachments("20250311001085"),
+        lambda: server.read_attachment("20250311001085", index=0),
+    ):
+        with pytest.raises(attachments.AttachmentError) as caught:
+            call()
+        message = str(caught.value)
+        assert "dsaf001/main.do?rcpNo=20250311001085" in message  # 사용자가 직접 열 수 있는 화면
+        assert "read_disclosure_section" in message  # 본문은 다른 길로 읽을 수 있다
+
+
+def test_download_errors_point_people_to_the_download_page():
+    page = "https://dart.fss.or.kr/pdf/download/main.do?rcp_no=1&dcm_no=2"
+    with mock_client(lambda request: httpx.Response(200, content=b"")) as client:
+        with pytest.raises(attachments.AttachmentError) as caught:
+            attachments.download("https://dart.fss.or.kr/pdf/download/pdf.do?rcp_no=1&dcm_no=2", referer=page, client=client)
+    assert page in str(caught.value)

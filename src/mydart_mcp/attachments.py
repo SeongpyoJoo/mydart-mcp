@@ -138,8 +138,15 @@ def session() -> Iterator[httpx.Client]:
         yield client
 
 
+class SiteUnreachable(AttachmentError):
+    """DART 공시 사이트에 접속하지 못했다(시간 초과·연결 거부 등)."""
+
+
 def _get(client: httpx.Client, url: str, referer: str | None = None) -> httpx.Response:
-    response = client.get(url, headers={"Referer": referer} if referer else {})
+    try:
+        response = client.get(url, headers={"Referer": referer} if referer else {})
+    except httpx.TransportError as exc:
+        raise SiteUnreachable(f"DART 공시 사이트에 접속하지 못했습니다 ({type(exc).__name__}: {exc})") from exc
     if response.status_code != 200:
         raise AttachmentError(f"DART 요청 실패: {url} → HTTP {response.status_code}")
     return response
@@ -211,12 +218,12 @@ def download(url: str, referer: str | None = None, client: httpx.Client | None =
         raise AttachmentError(
             f"DART가 빈 응답을 돌려줬습니다 "
             f"(content-type={response.headers.get('content-type', '알 수 없음')}). "
-            f"브라우저에서 직접 받으세요: {url}"
+            f"브라우저에서 직접 받으세요: {referer or url}"
         )
     if len(content) > MAX_ATTACHMENT_BYTES:
         raise AttachmentError(
             f"첨부파일이 너무 큽니다 ({len(content) // 1024 // 1024}MB). "
-            f"브라우저에서 직접 받으세요: {url}"
+            f"브라우저에서 직접 받으세요: {referer or url}"
         )
     return content
 
