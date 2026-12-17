@@ -427,3 +427,20 @@ def test_disclosure_document_can_read_one_section(served):
     assert "재고자산" not in result["text"]
     whole = server.get_disclosure_document(RCEPT)
     assert "재고자산" in whole["text"] and whole["total_chars"] > result["total_chars"]
+
+
+@pytest.mark.parametrize(
+    "rest, title",
+    [
+        ("보고기간 후 사건회사는 2024년 11월 15일 이사회", "보고기간 후 사건"),
+        ("보고기간후사건연결회사는 2026년 1월 7일", "보고기간후사건"),
+        ("보고기간 후 사건연결실체는 메타버스", "보고기간 후 사건"),
+        ("자본금당사의 정관에 의하면", "자본금"),
+        ("당기손익-공정가치 측정 금융자산(1) 당기말 및 전기말", "당기손익-공정가치 측정 금융자산"),
+        ("종속기업, 관계기업 및 공동기업 투자", "종속기업, 관계기업 및 공동기업 투자"),
+        ("재고자산", "재고자산"),
+    ],
+)
+def test_note_title_cuts_off_glued_body_text(rest, title):
+    # 태그 없는 주석에서 제목 뒤에 본문이 공백 없이 붙어 있는 경우
+    assert document._note_title(rest) == title

@@ -2,7 +2,11 @@
 
 from __future__ import annotations
 
+import re
 import sys
+from collections.abc import Iterator
+from contextlib import contextmanager
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
 from mcp.server.mcpserver import MCPServer
@@ -173,14 +177,25 @@ def search_disclosures(
 
     Args:
         corp_code: DART 고유번호 8자리. 생략하면 전체 회사가 대상이다.
-        bgn_de: 검색 시작일 YYYYMMDD. 생략하면 종료일 기준 최근 공시.
-        end_de: 검색 종료일 YYYYMMDD.
+        bgn_de: 검색 시작일 YYYYMMDD. 생략하면 종료일로부터 3개월 전(89일 전)부터 찾는다.
+            회사를 정하지 않은 전체 검색은 OpenDART가 3개월 이내만 받는다.
+        end_de: 검색 종료일 YYYYMMDD. 생략하면 오늘(한국 시간).
         pblntf_ty: 공시유형 (A=정기공시, B=주요사항보고, C=발행공시, D=지분공시,
             E=기타공시, F=외부감사관련, G=펀드공시, H=자산유동화, I=거래소공시, J=공정위공시)
         last_reprt_only: True면 정정된 공시는 최종 보고서만 보여준다.
         page_no: 페이지 번호.
         page_count: 페이지당 건수 (최대 100).
     """
+    # 기간을 안 주면 OpenDART는 당일 공시만 돌려줘 "최근 공시"가 0건이 되기 쉽다.
+    if not bgn_de:
+        end = datetime.now(_KST).date()
+        if end_de:
+            try:
+                end = datetime.strptime(end_de, "%Y%m%d").date()
+            except ValueError:
+                pass  # 잘못된 날짜는 OpenDART가 오류로 알려 준다
+        bgn_de = (end - timedelta(days=89)).strftime("%Y%m%d")
+        end_de = end_de or end.strftime("%Y%m%d")
     data = dart.get_json(
         "list.json",
         corp_code=corp_code,
@@ -192,6 +207,8 @@ def search_disclosures(
         page_count=min(page_count, 100),
     )
     return {
+        "bgn_de": bgn_de,
+        "end_de": end_de,
         "total_count": data.get("total_count", 0),
         "page_no": data.get("page_no", page_no),
         "total_page": data.get("total_page", 0),
@@ -351,9 +368,31 @@ def list_attachments(rcept_no: str) -> dict[str, Any]:
     """
     listed = attachments.cached_listing(rcept_no)
     if listed is None:
-        listed = attachments.list_attachments(rcept_no)
+        with _explain_site_down(rcept_no):
+            listed = attachments.list_attachments(rcept_no)
         attachments.store_listing(rcept_no, listed)
     return _for_people(listed)
+
+
+_KST = timezone(timedelta(hours=9))
+
+
+@contextmanager
+def _explain_site_down(rcept_no: str) -> Iterator[None]:
+    """DART 공시 사이트 접속 실패를 사용자가 할 수 있는 일과 함께 알린다."""
+    try:
+        yield
+    except attachments.SiteUnreachable as exc:
+        viewer = (
+            f" 공시 화면에서 직접 열어 받으세요: {attachments.DART_ORIGIN}/dsaf001/main.do?rcpNo={rcept_no}."
+            if re.fullmatch(r"\d{14}", rcept_no or "")
+            else ""
+        )
+        raise attachments.AttachmentError(
+            f"{exc}. 첨부는 DART 공시 사이트(dart.fss.or.kr)를 거쳐 가져오는데, 사이트가 잠시 불안정하거나 "
+            f"이 서버의 접속이 막혔을 수 있습니다. 잠시 뒤 다시 시도하세요.{viewer} "
+            "본문 내용은 OpenDART를 쓰는 get_disclosure_toc·read_disclosure_section으로 읽을 수 있습니다."
+        ) from exc
 
 
 def _for_people(listed: dict[str, Any]) -> dict[str, Any]:
@@ -395,7 +434,7 @@ def read_attachment(
     target = _pick_attachment(listed, rcept_no, filename, index) if listed else None
     text = attachments.cached_text(rcept_no, target["download_url"]) if target else None
     if text is None:
-        with attachments.session() as client:
+        with _explain_site_down(rcept_no), attachments.session() as client:
             if target is None:
                 listed = attachments.list_attachments(rcept_no, client=client)
                 attachments.store_listing(rcept_no, listed)

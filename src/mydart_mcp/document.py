@@ -436,13 +436,20 @@ def _tagged_note_groups(node: Node) -> list[Node]:
 
 _NOTE_HEAD_RE = re.compile(r"^(\d{1,2})\s*\.\s*(?!\d)(\S.*)$")
 # 예전 보고서는 제목 뒤에 본문이 붙어 온다("7. 재고자산(1) 당기말 현재 …"). 이런 데서 제목을 끊는다.
-_TITLE_CUT_RE = re.compile(r"\s*(?:[:：]|\(\d+\)|\d+\.\d|[가-하]\.\s|당기말|당기|보고기간)")
+# 제목 뒤에 본문이 붙은 곳을 자른다. "보고기간 후 사건회사는 …"처럼 본문 첫 주어
+# ("회사는", "지배회사는", "연결실체는", "당사는")가 공백 없이 붙는 경우도 있다.
+_TITLE_CUT_RE = re.compile(
+    r"\s*(?:[:：]|\(\d+\)|\d+\.\d|[가-하]\.\s|당기말|당기|보고기간"
+    r"|(?:지배|연결|종속)?(?:회사|기업|실체)(?:는|은)\s|당사(?:는|의)\s)"
+)
 
 
 def _note_title(rest: str) -> str:
-    m = _TITLE_CUT_RE.search(rest)
-    title = rest[: m.start()] if m and m.start() > 0 else rest
-    return title.strip()[:30]
+    # 제목 첫머리의 "당기…"·"보고기간…"은 제목의 일부다. 그 뒤에서 처음 걸리는 곳을 자른다.
+    for m in _TITLE_CUT_RE.finditer(rest):
+        if m.start() > 0:
+            return rest[: m.start()].strip()[:30]
+    return rest.strip()[:30]
 
 
 def _find_notes(sec: Section) -> list[Note]:

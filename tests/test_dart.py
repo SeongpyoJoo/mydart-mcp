@@ -376,3 +376,23 @@ def test_periodic_report_rejects_empty_lists():
         server.get_periodic_report_item(["00126380"], [], "타법인 출자현황")
     with pytest.raises(dart.DartError, match="corp_codes"):
         server.get_periodic_report_item([], ["2025"], "타법인 출자현황")
+
+
+def test_search_disclosures_defaults_to_the_last_three_months(monkeypatch):
+    import datetime as dt
+
+    from mydart_mcp import server
+
+    seen = []
+    monkeypatch.setattr(dart, "get_json", lambda path, **params: seen.append(params) or {"list": []})
+    # 기간을 안 주면 오늘(한국 시간)까지 89일을 본다. OpenDART 기본값(당일)은 0건이 되기 쉽다.
+    result = server.search_disclosures(corp_code="00126380")
+    end = dt.datetime.strptime(seen[0]["end_de"], "%Y%m%d").date()
+    bgn = dt.datetime.strptime(seen[0]["bgn_de"], "%Y%m%d").date()
+    assert (end - bgn).days == 89
+    assert (result["bgn_de"], result["end_de"]) == (seen[0]["bgn_de"], seen[0]["end_de"])
+    # 종료일만 주면 그날부터 거슬러 올라간다. 시작일을 주면 그대로 쓴다.
+    server.search_disclosures(end_de="20250331")
+    assert (seen[1]["bgn_de"], seen[1]["end_de"]) == ("20250101", "20250331")
+    server.search_disclosures(bgn_de="20250301", end_de="20250331")
+    assert (seen[2]["bgn_de"], seen[2]["end_de"]) == ("20250301", "20250331")
